@@ -49,7 +49,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 
 <section><h2>Nama tim</h2>
  <div class="row" id="names"></div>
- <div class="st" style="margin:8px 0 0">Babak 1: Tim 1 vs 3, 5 vs 6, 8 vs 9, 11 vs 12. Babak 2: Tim 2, 4, 7, 10 melawan pemenang babak 1.</div>
+ <div class="st" style="margin:8px 0 0"></div>
 </section>
 
 <div id="matches"></div>
@@ -63,7 +63,7 @@ const KEY='bracket26',$=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /*LOGIC*/
 const DEFF={1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:2,10:2,11:3,12:1};
-const MT={1:['t1','t3','w1'],2:['t5','t6','w2'],3:['t8','t9','w3'],4:['t11','t12','w4'],5:['t2','w1','w5'],6:['t4','w2','w6'],7:['t7','w3','w7'],8:['t10','w4','w8'],9:['w5','w6','w9'],10:['w7','w8','w10'],11:['w9','w10','w11'],12:['l9','l10','w12']};
+const MT={1:['t1','t2','w1'],2:['t4','t5','w2'],3:['t7','t8','w3'],4:['t10','t11','w4'],5:['w1','t3','w5'],6:['w2','t6','w6'],7:['w3','t9','w7'],8:['w4','t12','w8'],9:['w5','w6','w9'],10:['w7','w8','w10'],11:['w9','w10','w11'],12:['l9','l10','w12']};
 function mk(d){d=d||{};const s={title:d.title||'E-SPORT',sub:d.sub==null?'CLASSMEET 2026':d.sub,teams:{},m:{}};
   for(let i=1;i<=12;i++){s.teams['t'+i]=(d.teams&&d.teams['t'+i])||'TIM '+i;const o=(d.m&&d.m[i])||{};s.m[i]={f:o.f||DEFF[i],a:o.a|0,b:o.b|0,s:o.s||''}}
   return s}
