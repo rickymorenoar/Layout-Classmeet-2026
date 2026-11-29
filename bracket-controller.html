@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kontrol Bracket</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bu:#3D090B;--bud:#240506;--cr:#C41E22;--crd:#8B0000;--g1:#E2B878;--g2:#C6934B;--pa:#FFFDF9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bud);color:var(--pa);font:500 15px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;padding:14px}
+h1{font:700 18px 'Cinzel Decorative',Georgia,serif;margin:0 0 12px;color:var(--g1)}
+h2{font-size:13px;font-weight:800;margin:0 0 8px;color:var(--g1)}
+section{background:var(--bu);border:1px solid var(--g2);padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 130px}
+label{display:block;font-size:12px;opacity:.8;margin-bottom:3px}
+input[type=text]{width:100%;padding:10px;background:var(--bud);border:1px solid #6b2a2c;color:var(--pa);font:inherit}
+input:focus,button:focus-visible{outline:2px solid var(--g1)}
+button{padding:11px 14px;background:var(--bud);border:1px solid var(--g2);color:var(--pa);font:800 14px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+button.on{background:var(--g1);color:var(--bud)}
+button.pri{background:var(--cr);border-color:var(--cr)}
+button:disabled{opacity:.35;cursor:not-allowed}
+.st{font-size:12px;opacity:.75;margin-left:8px}
+.sub{font:800 12px 'Plus Jakarta Sans';letter-spacing:.08em;color:var(--g2);margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.mc{background:var(--bud);border:1px solid var(--g2);padding:10px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}
+.mh b{color:var(--g1)}
+.mh button{padding:5px 9px;min-height:30px;font-size:12px}
+.sr{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.nm{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm.w{color:var(--g1)}.nm.l{text-decoration:line-through;opacity:.55}.nm.x{opacity:.45;font-weight:500}
+.sr button{width:48px;flex:none;padding:6px}
+.sr .n{font-size:28px;font-weight:800;min-width:30px;text-align:center}
+.ms{font-size:12px;opacity:.85;margin:4px 0 8px}
+.ms.ok{color:var(--g1);opacity:1;font-weight:800}
+</style>
+</head>
+<body>
+<h1>Kontrol Bracket <span class="st" id="status"></span></h1>
+
+<section><h2>Judul</h2>
+ <div class="row">
+  <div><label>Judul besar</label><input type="text" data-k="title"></div>
+  <div><label>Teks bawah (acara)</label><input type="text" data-k="sub"></div>
+ </div>
+</section>
+
+<section><h2>Nama tim</h2>
+ <div class="row" id="names"></div>
+ <div class="st" style="margin:8px 0 0">Babak 1: Tim 1 vs 3, 5 vs 6, 8 vs 9, 11 vs 12. Babak 2: Tim 2, 4, 7, 10 melawan pemenang babak 1.</div>
+</section>
+
+<div id="matches"></div>
+
+<section><h2>Reset</h2>
+ <div class="row"><button data-a="rs">Reset semua skor</button><button data-a="ra">Reset semua (nama, skor, format)</button></div>
+</section>
+
+<script>
+const KEY='bracket26',$=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/*LOGIC*/
+const DEFF={1:1,2:1,3:1,4:1,5:1,6:1,7:1,8:1,9:2,10:2,11:3,12:1};
+const MT={1:['t1','t3','w1'],2:['t5','t6','w2'],3:['t8','t9','w3'],4:['t11','t12','w4'],5:['t2','w1','w5'],6:['t4','w2','w6'],7:['t7','w3','w7'],8:['t10','w4','w8'],9:['w5','w6','w9'],10:['w7','w8','w10'],11:['w9','w10','w11'],12:['l9','l10','w12']};
+function mk(d){d=d||{};const s={title:d.title||'E-SPORT',sub:d.sub==null?'CLASSMEET 2026':d.sub,teams:{},m:{}};
+  for(let i=1;i<=12;i++){s.teams['t'+i]=(d.teams&&d.teams['t'+i])||'TIM '+i;const o=(d.m&&d.m[i])||{};s.m[i]={f:o.f||DEFF[i],a:o.a|0,b:o.b|0,s:o.s||''}}
+  return s}
+let S=mk();
+const need=f=>f===1?1:f===5?3:2;
+const win=k=>{const m=S.m[k],n=need(m.f);return m.a>=n?'A':m.b>=n?'B':null};
+function who(x){if(x[0]==='t')return{id:x,name:S.teams[x]};
+  const k=x.slice(1),w=win(k);if(!w)return null;
+  const side=x[0]==='w'?w:(w==='A'?'B':'A');return who(MT[k][side==='A'?0:1])}
+function norm(){for(let k=1;k<=12;k++){const A=who(MT[k][0]),B=who(MT[k][1]),m=S.m[k],sg=(A?A.id:'')+'|'+(B?B.id:'');
+  if(m.s!==sg){m.a=m.b=0;m.s=sg}}}
+/*END*/
+const bc='BroadcastChannel' in window?new BroadcastChannel(KEY):null;
+const http=location.protocol.startsWith('http');
+function save(){
+  norm();
+  try{localStorage.setItem(KEY,JSON.stringify(S));$('#status').textContent='tersimpan'}catch(e){$('#status').textContent='gagal menyimpan'}
+  bc&&bc.postMessage(S);cards();
+  if(http)fetch('/bracket/state',{method:'POST',body:JSON.stringify(S)}).then(()=>{$('#status').textContent='terkirim ke server'}).catch(()=>{$('#status').textContent='server mati, jalankan MULAI.bat'});
+}
+const GR=[['BABAK 1 · PENYISIHAN',[1,2,3,4]],['BABAK 2',[5,6,7,8]],['SEMIFINAL',[9,10]],['FINAL',[11]],['PEREBUTAN JUARA 3',[12]]];
+function card(k){
+  const m=S.m[k],A=who(MT[k][0]),B=who(MT[k][1]),w=win(k),ready=A&&B;
+  const row=(side,I,v)=>{const cl=!I?'x':w===side?'w':w?'l':'';const s=side.toLowerCase();
+    return '<div class="sr"><span class="nm '+cl+'">'+esc(I?I.name:'menunggu…')+'</span><button data-k="'+k+'" data-a="'+s+'-"'+(ready?'':' disabled')+'>−</button><span class="n">'+v+'</span><button class="pri" data-k="'+k+'" data-a="'+s+'+"'+(ready&&!w?'':' disabled')+'>+</button></div>'};
+  let st='Menunggu peserta',ok='';
+  if(ready){st='Berlangsung';if(w){st='Menang: '+(w==='A'?A:B).name+' ('+Math.max(m.a,m.b)+'-'+Math.min(m.a,m.b)+')';ok=' ok'}
+    else if(m.f===2&&m.a===1&&m.b===1)st='Seri 1-1 → lanjut game penentu (BO3)'}
+  let f='';for(const x of [1,2,3,5])f+='<button data-k="'+k+'" data-a="f'+x+'" class="'+(m.f===x?'on':'')+'">BO'+x+'</button>';
+  return '<div class="mc"><div class="mh"><b>Match '+k+'</b><span>'+f+'</span></div>'+row('A',A,m.a)+row('B',B,m.b)+'<div class="ms'+ok+'">'+st+'</div><button data-k="'+k+'" data-a="rm"'+(m.a+m.b?'':' disabled')+'>Reset match</button></div>'}
+function cards(){let h='';for(const[t,ks]of GR)h+='<section><h2>'+t+'</h2><div class="grid">'+ks.map(card).join('')+'</div></section>';$('#matches').innerHTML=h}
+function build(){
+  document.querySelectorAll('[data-k][type=text]').forEach(i=>i.value=S[i.dataset.k]);
+  let n='';for(let i=1;i<=12;i++)n+='<div><label>Tim '+i+'</label><input type="text" data-t="t'+i+'" value="'+esc(S.teams['t'+i])+'"></div>';
+  $('#names').innerHTML=n;cards()}
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.t){S.teams[t.dataset.t]=t.value;save()}
+  else if(t.dataset.k&&t.type==='text'){S[t.dataset.k]=t.value;save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  const a=b.dataset.a,k=b.dataset.k,m=k&&S.m[k];
+  if(a==='a+'||a==='b+'){if(!win(k))a==='a+'?m.a++:m.b++}
+  else if(a==='a-')m.a=Math.max(0,m.a-1);
+  else if(a==='b-')m.b=Math.max(0,m.b-1);
+  else if(a&&a[0]==='f'&&k){m.f=+a.slice(1);m.a=m.b=0}
+  else if(a==='rm')m.a=m.b=0;
+  else if(a==='rs'){if(!confirm('Reset semua skor?'))return;for(const x in S.m)S.m[x].a=S.m[x].b=0}
+  else if(a==='ra'){if(!confirm('Reset semua (nama, skor, format)?'))return;S=mk()}
+  else return;
+  save();if(a==='ra')build()});
+function start(d){S=mk(d);norm();build()}
+if(http)fetch('/bracket/state').then(r=>r.json()).then(start).catch(()=>{start();$('#status').textContent='server mati, jalankan MULAI.bat'});
+else{let d={};try{d=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}start(d);save()}
+</script>
+</body>
+</html>

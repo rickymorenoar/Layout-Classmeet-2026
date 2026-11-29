@@ -1,24 +1,84 @@
-// Server kecil tanpa dependensi: menyimpan state dan menyiarkannya ke overlay (SSE).
-const http=require('http'),fs=require('fs'),path=require('path');
-const PORT=3000,DIR=__dirname,FILE=path.join(DIR,'state.json');
-let state={};try{state=JSON.parse(fs.readFileSync(FILE,'utf8'))}catch(e){}
-const clients=new Set();
-const TYPES={'.html':'text/html; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg'};
-http.createServer((req,res)=>{
-  const u=decodeURIComponent(req.url.split('?')[0]);
-  if(u==='/state'&&req.method==='GET'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(state))}
-  if(u==='/state'&&req.method==='POST'){
-    let b='';req.on('data',c=>{b+=c;if(b.length>8e6)req.destroy()});
-    req.on('end',()=>{try{state=JSON.parse(b);fs.writeFile(FILE,b,()=>{});for(const c of clients)c.write('data: '+b+'\n\n');res.writeHead(204);res.end()}catch(e){res.writeHead(400);res.end()}});
+// Server kecil untuk overlay + bracket (Node.js, tanpa library tambahan).
+// Jalankan lewat MULAI.bat, lalu buka:
+//   Overlay kontrol : http://localhost:3000/controller.html
+//   Overlay (OBS)   : http://localhost:3000/overlay.html
+//   Bracket kontrol : http://localhost:3000/bracket-controller.html
+//   Bracket (OBS)   : http://localhost:3000/bracket.html
+const http = require('http'), fs = require('fs'), path = require('path');
+const PORT = +process.env.PORT || 3000;
+const BASE = __dirname;
+const MIME = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml','.gif':'image/gif','.webp':'image/webp','.ico':'image/x-icon'};
+
+function chan(file) {
+  const c = {file: path.join(BASE, file), state: {}, clients: new Set()};
+  try { c.state = JSON.parse(fs.readFileSync(c.file, 'utf8')); } catch (e) {}
+  return c;
+}
+// '' = overlay (/state, /stream)   'bracket' = /bracket/state, /bracket/stream
+const CH = {'': chan('state.json'), 'bracket': chan('bracket.json')};
+
+function route(p) {
+  for (const [name, pre] of [['bracket', '/bracket'], ['', '']]) {
+    if (p === pre + '/state') return [CH[name], 'state'];
+    if (p === pre + '/stream') return [CH[name], 'stream'];
+  }
+  return [null, null];
+}
+function push(c) {
+  const data = JSON.stringify(c.state);
+  for (const res of c.clients) res.write('data: ' + data + '\n\n');
+  fs.writeFile(c.file, data, () => {});
+}
+
+http.createServer((req, res) => {
+  const p = decodeURIComponent(req.url.split('?')[0]);
+  const cors = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Cache-Control': 'no-store'};
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
+  const [c, act] = route(p);
+
+  if (req.method === 'POST') {
+    if (!c || act !== 'state') { res.writeHead(404, cors); return res.end(); }
+    let body = '';
+    req.on('data', d => { body += d; if (body.length > 20e6) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const s = JSON.parse(body || '{}');
+        if (s && typeof s === 'object' && !Array.isArray(s)) { c.state = s; push(c); }
+      } catch (e) {}
+      res.writeHead(200, cors); res.end('ok');
+    });
     return;
   }
-  if(u==='/stream'){
-    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache','Connection':'keep-alive'});
-    res.write('data: '+JSON.stringify(state)+'\n\n');clients.add(res);req.on('close',()=>clients.delete(res));return;
+
+  if (c && act === 'stream') {
+    res.writeHead(200, {...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive'});
+    res.write('data: ' + JSON.stringify(c.state) + '\n\n');
+    c.clients.add(res);
+    const ka = setInterval(() => res.write(': ka\n\n'), 15000);
+    req.on('close', () => { clearInterval(ka); c.clients.delete(res); });
+    return;
   }
-  const f=path.join(DIR,u==='/'?'controller.html':u);
-  if(!f.startsWith(DIR)){res.writeHead(403);return res.end()}
-  fs.readFile(f,(e,d)=>{if(e){res.writeHead(404);return res.end('Tidak ditemukan')}
-    res.writeHead(200,{'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});res.end(d)});
-}).listen(PORT,'0.0.0.0',()=>console.log('Server jalan. Overlay: http://localhost:'+PORT+'/overlay.html  Kontrol: http://localhost:'+PORT+'/controller.html'));
-setInterval(()=>{for(const c of clients)c.write(': ping\n\n')},15000);
+  if (c && act === 'state') {
+    res.writeHead(200, {...cors, 'Content-Type': 'application/json'});
+    return res.end(JSON.stringify(c.state));
+  }
+
+  const fp = path.normalize(path.join(BASE, p === '/' ? 'controller.html' : p));
+  if (!fp.startsWith(BASE)) { res.writeHead(403, cors); return res.end(); }
+  fs.readFile(fp, (err, data) => {
+    if (err) { res.writeHead(404, cors); return res.end('404'); }
+    res.writeHead(200, {...cors, 'Content-Type': MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream'});
+    res.end(data);
+  });
+}).listen(PORT, () => {
+  console.log('Server jalan. Biarkan jendela ini tetap terbuka selama live.\n');
+  console.log('  Overlay - kontrol : http://localhost:' + PORT + '/controller.html');
+  console.log('  Overlay - OBS     : http://localhost:' + PORT + '/overlay.html');
+  console.log('  Bracket - kontrol : http://localhost:' + PORT + '/bracket-controller.html');
+  console.log('  Bracket - OBS     : http://localhost:' + PORT + '/bracket.html');
+  console.log('\nCtrl+C untuk berhenti.');
+}).on('error', e => {
+  console.log(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' sudah dipakai (server lama masih jalan?). Tutup dulu jendela server yang lama.' : e.message);
+  process.exit(1);
+});
