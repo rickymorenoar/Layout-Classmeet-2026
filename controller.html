@@ -32,11 +32,11 @@ button.pri{background:var(--cr);border-color:var(--cr)}
 
 <section><h2>Tim</h2>
  <div class="row">
-  <div><label>Kiri: singkatan (maks 5)</label><input type="text" maxlength="5" data-k="L.s"></div>
+  <div><label>Kiri: singkatan (maks 10)</label><input type="text" maxlength="10" data-k="L.s"></div>
   <div><label>Kiri: nama kelas</label><input type="text" data-k="L.n"></div>
  </div>
  <div class="row" style="margin-top:8px">
-  <div><label>Kanan: singkatan (maks 5)</label><input type="text" maxlength="5" data-k="R.s"></div>
+  <div><label>Kanan: singkatan (maks 10)</label><input type="text" maxlength="10" data-k="R.s"></div>
   <div><label>Kanan: nama kelas</label><input type="text" data-k="R.n"></div>
  </div>
  <div class="row" style="margin-top:8px"><button data-a="swap">Tukar sisi tim</button></div>
@@ -59,6 +59,16 @@ button.pri{background:var(--cr);border-color:var(--cr)}
   <button data-a="f1">BO1</button><button data-a="f3">BO3</button><button data-a="f5">BO5</button>
   <button data-a="g-">Game −</button><button data-a="g+">Game +</button><button data-a="rs">Reset seri</button>
  </div>
+</section>
+
+<section><h2>Tower, Turtle &amp; Lord</h2>
+ <div class="row"><div><label>Kiri: Tower</label><div class="score"><button data-a="c:twL:-1">−</button><b id="v_twL">0</b><button class="pri" data-a="c:twL:1">+</button></div></div><div><label>Kiri: Turtle</label><div class="score"><button data-a="c:tuL:-1">−</button><b id="v_tuL">0</b><button class="pri" data-a="c:tuL:1">+</button></div></div><div><label>Kiri: Lord</label><div class="score"><button data-a="c:loL:-1">−</button><b id="v_loL">0</b><button class="pri" data-a="c:loL:1">+</button></div></div></div>
+ <div class="row" style="margin-top:8px"><div><label>Kanan: Tower</label><div class="score"><button data-a="c:twR:-1">−</button><b id="v_twR">0</b><button class="pri" data-a="c:twR:1">+</button></div></div><div><label>Kanan: Turtle</label><div class="score"><button data-a="c:tuR:-1">−</button><b id="v_tuR">0</b><button class="pri" data-a="c:tuR:1">+</button></div></div><div><label>Kanan: Lord</label><div class="score"><button data-a="c:loR:-1">−</button><b id="v_loR">0</b><button class="pri" data-a="c:loR:1">+</button></div></div></div>
+</section>
+
+<section><h2>Waktu pertandingan <span id="tmShow" style="font-size:22px;margin-left:8px;color:#fff">00:00</span></h2>
+ <div class="row"><button class="pri" data-a="ts">Mulai / Lanjut</button><button data-a="tp">Jeda</button><button data-a="tx">Reset 00:00</button></div>
+ <div class="row" style="margin-top:8px"><button data-a="t-10">−10 dtk</button><button data-a="t+10">+10 dtk</button><div><label>Atur manual (mm:ss, lalu Enter)</label><input type="text" id="tset" placeholder="05:30"></div></div>
 </section>
 
 <section><h2>Babak</h2>
@@ -89,7 +99,7 @@ button.pri{background:var(--cr);border-color:var(--cr)}
 
 <script>
 const KEY='cm26',$=s=>document.querySelector(s);
-const DEF={L:{s:'RPL1',n:'XII RPL 1'},R:{s:'TKJ2',n:'XII TKJ 2'},sl:0,sr:0,kl:0,kr:0,fmt:3,game:1,day:'HARI KE-1',stage:'SEMI FINAL',match:1,casters:'CASTER 1 / CASTER 2',event:'CLASSMEET 2026',logos:{osis:'',smkn:'',crest:''}};
+const DEF={L:{s:'RPL1',n:'XII RPL 1'},R:{s:'TKJ2',n:'XII TKJ 2'},sl:0,sr:0,kl:0,kr:0,fmt:3,game:1,day:'HARI KE-1',stage:'SEMI FINAL',match:1,casters:'CASTER 1 / CASTER 2',event:'CLASSMEET 2026',logos:{osis:'',smkn:'',crest:''},tr:0,tb:0,ts:0,tuL:0,tuR:0,loL:0,loR:0,twL:0,twR:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const merge=(a,b)=>{for(const k in b)a[k]=(b[k]&&typeof b[k]==='object')?merge(a[k]||{},b[k]):b[k];return a};
 let st;try{st=merge(clone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){st=clone(DEF)}
@@ -103,6 +113,7 @@ function save(){
 }
 function show(){
   $('#vL').textContent=st.sl;$('#vR').textContent=st.sr;
+  ['twL','twR','tuL','tuR','loL','loR'].forEach(k=>{const e=$('#v_'+k);if(e)e.textContent=st[k]||0});
   document.querySelectorAll('[data-a^=f]').forEach(b=>b.classList.toggle('on',b.dataset.a==='f'+st.fmt));
 }
 function load(){document.querySelectorAll('[data-k]').forEach(i=>i.value=get(st,i.dataset.k));show()}
@@ -126,13 +137,27 @@ document.addEventListener('click',e=>{
     case'kr+':st.kr++;break;
     case'kr-':st.kr=Math.max(st.kr-1,0);break;
     case'rk':st.kl=st.kr=0;break;
-    case'rs':st.sl=st.sr=0;st.kl=st.kr=0;st.game=1;break;
-    case'swap':[st.L,st.R]=[st.R,st.L];[st.sl,st.sr]=[st.sr,st.sl];[st.kl,st.kr]=[st.kr,st.kl];break;
+    case'rs':st.sl=st.sr=0;st.kl=st.kr=0;st.game=1;st.tb=0;st.tr=0;st.tuL=st.tuR=st.loL=st.loR=st.twL=st.twR=0;break;
+    case'ts':if(!st.tr){st.tr=1;st.ts=Date.now()}break;
+    case'tp':if(st.tr){st.tb+=(Date.now()-st.ts)/1000;st.tr=0}break;
+    case'tx':st.tb=0;st.tr=0;st.ts=0;break;
+    case't+10':st.tb+=10;break;
+    case't-10':st.tb=Math.max(0,st.tb-10);break;
+    case'swap':[st.L,st.R]=[st.R,st.L];[st.sl,st.sr]=[st.sr,st.sl];[st.kl,st.kr]=[st.kr,st.kl];[st.tuL,st.tuR]=[st.tuR,st.tuL];[st.loL,st.loR]=[st.loR,st.loL];[st.twL,st.twR]=[st.twR,st.twL];break;
     case'nologo':st.logos={osis:'',smkn:'',crest:''};break;
     case'reset':if(!confirm('Reset semua data ke awal?'))return;st=clone(DEF);break;
-    default:return;
+    default:if(/^c:/.test(b.dataset.a)){const [,k,d]=b.dataset.a.split(':');st[k]=Math.max(0,(+st[k]||0)+ +d);break}return;
   }
   load();save();
+});
+
+// waktu
+const fmt=t=>{t=Math.max(0,Math.floor(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60,z=n=>String(n).padStart(2,'0');return (h?h+':':'')+z(m)+':'+z(s)};
+setInterval(()=>{$('#tmShow').textContent=fmt((+st.tb||0)+(st.tr?(Date.now()-st.ts)/1000:0))},250);
+$('#tset').addEventListener('change',e=>{
+  const p=e.target.value.trim().split(':').map(Number);if(p.some(isNaN)||!e.target.value.trim())return;
+  st.tb=p.length>=3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:p[0];
+  if(st.tr)st.ts=Date.now();e.target.value='';save();
 });
 // unggah logo: diperkecil agar muat di penyimpanan browser
 document.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('change',()=>{
