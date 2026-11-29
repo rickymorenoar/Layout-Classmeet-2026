@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kontrol Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bu:#3D090B;--bud:#240506;--cr:#C41E22;--crd:#8B0000;--g1:#E2B878;--g2:#C6934B;--pa:#FFFDF9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bud);color:var(--pa);font:500 15px/1.4 'Plus Jakarta Sans',system-ui,sans-serif;padding:14px}
+h1{font:700 18px 'Cinzel Decorative',Georgia,serif;margin:0 0 12px;color:var(--g1)}
+h2{font-size:13px;font-weight:800;margin:0 0 8px;color:var(--g1)}
+section{background:var(--bu);border:1px solid var(--g2);padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1 1 130px}
+label{display:block;font-size:12px;opacity:.8;margin-bottom:3px}
+input[type=text],input[type=number]{width:100%;padding:10px;background:var(--bud);border:1px solid #6b2a2c;color:var(--pa);font:inherit}
+input:focus,button:focus-visible{outline:2px solid var(--g1)}
+button{padding:11px 14px;background:var(--bud);border:1px solid var(--g2);color:var(--pa);font:800 14px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+button.on{background:var(--g1);color:var(--bud)}
+button.pri{background:var(--cr);border-color:var(--cr)}
+.score{display:flex;align-items:center;gap:10px}
+.score b{font-size:40px;min-width:48px;text-align:center}
+.score button{width:56px;flex:none}
+.score input{flex:1;min-width:0;text-align:center;font-size:28px;font-weight:800;padding:8px}
+.st{font-size:12px;opacity:.75;margin-left:8px}
+</style>
+</head>
+<body>
+<h1>Kontrol Overlay <span class="st" id="status"></span></h1>
+
+<section><h2>Tim</h2>
+ <div class="row">
+  <div><label>Kiri: singkatan (maks 5)</label><input type="text" maxlength="5" data-k="L.s"></div>
+  <div><label>Kiri: nama kelas</label><input type="text" data-k="L.n"></div>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <div><label>Kanan: singkatan (maks 5)</label><input type="text" maxlength="5" data-k="R.s"></div>
+  <div><label>Kanan: nama kelas</label><input type="text" data-k="R.n"></div>
+ </div>
+ <div class="row" style="margin-top:8px"><button data-a="swap">Tukar sisi tim</button></div>
+</section>
+
+<section><h2>Skor tengah (total kill)</h2>
+ <div class="row">
+  <div class="score"><button data-a="kl-">−</button><input type="number" min="0" data-k="kl"><button class="pri" data-a="kl+">+</button></div>
+  <div class="score"><button data-a="kr-">−</button><input type="number" min="0" data-k="kr"><button class="pri" data-a="kr+">+</button></div>
+ </div>
+ <div class="row" style="margin-top:10px"><button data-a="rk">Reset kill</button></div>
+</section>
+
+<section><h2>Game dimenangkan (berlian)</h2>
+ <div class="row">
+  <div class="score"><button data-a="sl-">−</button><b id="vL">0</b><button class="pri" data-a="sl+">+</button></div>
+  <div class="score"><button data-a="sr-">−</button><b id="vR">0</b><button class="pri" data-a="sr+">+</button></div>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <button data-a="f1">BO1</button><button data-a="f3">BO3</button><button data-a="f5">BO5</button>
+  <button data-a="g-">Game −</button><button data-a="g+">Game +</button><button data-a="rs">Reset seri</button>
+ </div>
+</section>
+
+<section><h2>Babak</h2>
+ <div class="row">
+  <div><label>Hari</label><input type="text" data-k="day"></div>
+  <div><label>Babak</label><input type="text" data-k="stage"></div>
+  <div><label>Nomor match</label><input type="number" min="1" data-k="match"></div>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <button data-p="PENYISIHAN">Penyisihan</button><button data-p="PEREMPAT FINAL">Perempat final</button><button data-p="SEMI FINAL">Semi final</button><button data-p="GRAND FINAL">Grand final</button>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <div><label>Caster</label><input type="text" data-k="casters"></div>
+  <div><label>Teks acara</label><input type="text" data-k="event"></div>
+ </div>
+</section>
+
+<section><h2>Logo (PNG transparan)</h2>
+ <div class="row">
+  <div><label>OSIS</label><input type="file" accept="image/*" data-f="osis"></div>
+  <div><label>SMK Negeri 2 Buduran</label><input type="file" accept="image/*" data-f="smkn"></div>
+  <div><label>Crest acara (tengah)</label><input type="file" accept="image/*" data-f="crest"></div>
+ </div>
+ <div class="row" style="margin-top:8px"><button data-a="nologo">Hapus semua logo</button></div>
+</section>
+
+<section><button data-a="reset">Reset semua</button></section>
+
+<script>
+const KEY='cm26',$=s=>document.querySelector(s);
+const DEF={L:{s:'RPL1',n:'XII RPL 1'},R:{s:'TKJ2',n:'XII TKJ 2'},sl:0,sr:0,kl:0,kr:0,fmt:3,game:1,day:'HARI KE-1',stage:'SEMI FINAL',match:1,casters:'CASTER 1 / CASTER 2',event:'CLASSMEET 2026',logos:{osis:'',smkn:'',crest:''}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const merge=(a,b)=>{for(const k in b)a[k]=(b[k]&&typeof b[k]==='object')?merge(a[k]||{},b[k]):b[k];return a};
+let st;try{st=merge(clone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){st=clone(DEF)}
+const bc='BroadcastChannel' in window?new BroadcastChannel(KEY):null;
+const get=(o,p)=>p.split('.').reduce((a,k)=>a[k],o);
+const set=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v};
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(st));$('#status').textContent='tersimpan'}catch(e){$('#status').textContent='gagal menyimpan (logo terlalu besar?)'}
+  bc&&bc.postMessage(st);show();
+  if(location.protocol.startsWith('http'))fetch('/state',{method:'POST',body:JSON.stringify(st)}).then(()=>{$('#status').textContent='terkirim ke server'}).catch(()=>{$('#status').textContent='server mati, jalankan mulai.bat'});
+}
+function show(){
+  $('#vL').textContent=st.sl;$('#vR').textContent=st.sr;
+  document.querySelectorAll('[data-a^=f]').forEach(b=>b.classList.toggle('on',b.dataset.a==='f'+st.fmt));
+}
+function load(){document.querySelectorAll('[data-k]').forEach(i=>i.value=get(st,i.dataset.k));show()}
+const need=()=>({1:1,3:2,5:3}[st.fmt]);
+const autoGame=()=>{st.game=Math.min(st.sl+st.sr+1,st.fmt)};
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;
+  let v=e.target.value;if(e.target.type==='number')v=Math.max(+e.target.min||0,+v||0);set(st,k,v);save()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){st.stage=b.dataset.p;load();save();return}
+  switch(b.dataset.a){
+    case'sl+':st.sl=Math.min(st.sl+1,need());autoGame();break;
+    case'sl-':st.sl=Math.max(st.sl-1,0);autoGame();break;
+    case'sr+':st.sr=Math.min(st.sr+1,need());autoGame();break;
+    case'sr-':st.sr=Math.max(st.sr-1,0);autoGame();break;
+    case'f1':case'f3':case'f5':st.fmt=+b.dataset.a[1];st.sl=Math.min(st.sl,need());st.sr=Math.min(st.sr,need());autoGame();break;
+    case'g+':st.game=Math.min(st.game+1,st.fmt);break;
+    case'g-':st.game=Math.max(st.game-1,1);break;
+    case'kl+':st.kl++;break;
+    case'kl-':st.kl=Math.max(st.kl-1,0);break;
+    case'kr+':st.kr++;break;
+    case'kr-':st.kr=Math.max(st.kr-1,0);break;
+    case'rk':st.kl=st.kr=0;break;
+    case'rs':st.sl=st.sr=0;st.kl=st.kr=0;st.game=1;break;
+    case'swap':[st.L,st.R]=[st.R,st.L];[st.sl,st.sr]=[st.sr,st.sl];[st.kl,st.kr]=[st.kr,st.kl];break;
+    case'nologo':st.logos={osis:'',smkn:'',crest:''};break;
+    case'reset':if(!confirm('Reset semua data ke awal?'))return;st=clone(DEF);break;
+    default:return;
+  }
+  load();save();
+});
+// unggah logo: diperkecil agar muat di penyimpanan browser
+document.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('change',()=>{
+  const f=inp.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{const m=256,r=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*r);c.height=Math.round(img.height*r);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    st.logos[inp.dataset.f]=c.toDataURL('image/png');URL.revokeObjectURL(u);save()};
+  img.src=u;
+}));
+if(location.protocol.startsWith('http')){fetch('/state').then(r=>r.json()).then(s=>{st=merge(clone(DEF),s);load()}).catch(()=>{load();$('#status').textContent='server mati, jalankan mulai.bat'})}else{load();save()}
+</script>
+</body>
+</html>

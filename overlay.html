@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Overlay In-Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cr:#C41E22;--crd:#8B0000;--bu:#3D090B;--bud:#240506;--g1:#E2B878;--g2:#C6934B;--pa:#FFFDF9;--fr:#1E4E68;
+--disp:'Cinzel Decorative','MedievalSharp',Georgia,serif;--ui:'Plus Jakarta Sans',system-ui,sans-serif}
+html,body{margin:0;background:transparent!important;overflow:hidden}
+body{width:1920px;height:1080px;font-family:var(--ui);color:var(--pa);user-select:none;cursor:none}
+body.dbg{background:repeating-conic-gradient(#555 0 25%,#777 0 50%) 0 0/40px 40px!important}
+.bar{display:grid;grid-template-columns:240px 280px 340px 280px 240px 300px 240px;grid-template-rows:96px 40px;width:1920px;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))}
+/* plakat berlekuk, bingkai ganda emas */
+.p,.p::before,.p::after,.p>.in{clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n))}
+.p{position:relative;--n:16px;margin:3px;background:linear-gradient(var(--g1),var(--g2))}
+.p::before,.p::after{content:"";position:absolute}
+.p::before{inset:3px;--n:13px;background:var(--fill);z-index:0}
+.p::after{inset:6px;--n:11px;background:linear-gradient(var(--g1),var(--g2));z-index:1}
+.p>.in{position:absolute;inset:7.5px;--n:10px;background:var(--fill);z-index:2;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.plate{--fill:var(--pa);color:var(--bu)}
+.plate .in{flex-direction:column;gap:2px;padding:0 14px;text-align:center}
+.plate .in::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--acc)}
+.plate b{font:900 40px/1 var(--disp);letter-spacing:.02em;white-space:nowrap}
+.plate i{font:800 13px/1.1 var(--ui);font-style:normal;letter-spacing:.06em;text-transform:uppercase;opacity:.8;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:6px}
+.seg{display:flex;align-items:center;padding:0 20px;font:700 26px/1.1 var(--disp);text-shadow:1px 2px 0 var(--bud);
+background:radial-gradient(circle,rgba(226,184,120,.1) 0 2px,transparent 3px) 0 0/14px 14px,linear-gradient(var(--cr),var(--crd));
+border-block:3px solid var(--g1);box-sizing:border-box;margin:3px 0;overflow:hidden;white-space:nowrap}
+.seg.r{justify-content:flex-end}
+.c{--fill:var(--bud)}
+.c .in{display:grid;grid-template-columns:1fr 84px 1fr;padding:0 10px}
+.sc{font:800 66px/1 var(--ui);text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #000}
+.sc.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.3);color:var(--g1)}}
+.crest{display:grid;place-items:center}.crest img,.crest svg{width:72px;height:72px;object-fit:contain}
+.stage{--fill:var(--bu)}
+.stage .in{flex-direction:column;gap:3px}
+.stage small{font:700 13px/1 var(--ui);letter-spacing:.08em;color:var(--g1)}
+.stage b{font:900 30px/1 var(--disp);color:var(--g1);text-shadow:1px 2px 0 #000;white-space:nowrap}
+.stage em{font:700 12.5px/1 var(--ui);font-style:normal}
+.spons{--fill:var(--pa);color:var(--bu)}
+.spons .in{flex-direction:column;gap:5px}
+.spons small{font:800 10px/1 var(--ui);letter-spacing:.14em}
+.logos{display:flex;gap:10px}
+.lg{width:54px;height:54px;position:relative;display:grid;place-items:center}
+.lg img{max-width:100%;max-height:100%;object-fit:contain}
+.lg span{font:900 12px/1 var(--disp);border:2px solid var(--g2);border-radius:50%;width:46px;height:46px;display:grid;place-items:center;color:var(--crd)}
+/* baris sub */
+.sub{height:40px;display:flex;align-items:center;justify-content:center;gap:14px;background:var(--bud);border-bottom:3px solid var(--g1);border-top:2px solid var(--g2);box-sizing:border-box;font:800 15px/1 var(--ui);letter-spacing:.06em}
+.dias{display:flex;gap:8px}
+.d{width:13px;height:13px;transform:rotate(45deg);border:2px solid var(--g1);box-sizing:border-box}
+.d.on{background:var(--g1);box-shadow:0 0 6px rgba(226,184,120,.7)}
+.cast{justify-content:flex-start;padding-left:16px;font-weight:700;letter-spacing:.03em;white-space:nowrap;overflow:hidden}
+.cast svg{flex:none;width:22px;height:22px;stroke:var(--g1);fill:none;stroke-width:2}
+.ev{background:linear-gradient(var(--cr),var(--crd));font-family:var(--disp);font-size:15px;letter-spacing:.04em}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="p plate" style="--acc:var(--fr)"><div class="in"><b id="sL"></b><i id="nL"></i></div></div>
+  <div class="seg" id="gL"></div>
+  <div class="p c"><div class="in"><div class="sc" id="scL">0</div><div class="crest" id="crest"></div><div class="sc" id="scR">0</div></div></div>
+  <div class="seg r" id="gR"></div>
+  <div class="p plate" style="--acc:var(--cr)"><div class="in"><b id="sR"></b><i id="nR"></i></div></div>
+  <div class="p stage"><div class="in"><small id="day"></small><b id="stage"></b><em id="match"></em></div></div>
+  <div class="p spons"><div class="in"><small>PENYELENGGARA</small><div class="logos" id="logos"></div></div></div>
+
+  <div></div><div></div>
+  <div class="sub"><div class="dias" id="dL"></div><span id="game"></span><div class="dias" id="dR"></div></div>
+  <div></div><div></div>
+  <div class="sub cast"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span id="cast"></span></div>
+  <div class="sub ev" id="ev"></div>
+</div>
+<script>
+const KEY='cm26',NEED={1:1,3:2,5:3};
+const DEF={L:{s:'RPL1',n:'XII RPL 1'},R:{s:'TKJ2',n:'XII TKJ 2'},sl:0,sr:0,kl:0,kr:0,fmt:3,game:1,day:'HARI KE-1',stage:'SEMI FINAL',match:1,casters:'CASTER 1 / CASTER 2',event:'CLASSMEET 2026',logos:{osis:'',smkn:'',crest:''}};
+const $=id=>document.getElementById(id);
+const merge=(a,b)=>{for(const k in b)a[k]=(b[k]&&typeof b[k]==='object')?merge(a[k]||{},b[k]):b[k];return a};
+let st=load(),prev=null;
+function load(){try{return merge(JSON.parse(JSON.stringify(DEF)),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return JSON.parse(JSON.stringify(DEF))}}
+const CREST='<svg viewBox="0 0 64 64"><path d="M32 3 56 11v22c0 14-10 24-24 29C18 57 8 47 8 33V11z" fill="#3D090B" stroke="#E2B878" stroke-width="3"/><path d="M32 9 50 15v18c0 10-7 18-18 22C21 51 14 43 14 33V15z" fill="none" stroke="#C6934B" stroke-width="1.5"/><text x="32" y="42" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#E2B878">26</text></svg>';
+function logo(src,fb){return '<div class="lg">'+(src?'<img src="'+src+'" onload="this.nextElementSibling.style.display=\'none\'" onerror="this.style.display=\'none\'">':'')+'<span>'+fb+'</span></div>'}
+function dias(n,on){let h='';for(let i=0;i<n;i++)h+='<i class="d'+(i<on?' on':'')+'"></i>';return h}
+function render(){
+  $('sL').textContent=st.L.s||'TIM 1';$('nL').textContent=st.L.n;$('gL').textContent=st.L.n||'';
+  $('sR').textContent=st.R.s||'TIM 2';$('nR').textContent=st.R.n;$('gR').textContent=st.R.n||'';
+  for(const [id,v] of [['scL',st.kl],['scR',st.kr]]){const e=$(id);if(prev&&e.textContent!=v){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}e.textContent=v}
+  $('day').textContent=st.day;$('stage').textContent=st.stage;
+  $('match').textContent='MATCH '+st.match+' GAME '+st.game+' (BEST OF '+st.fmt+')';
+  $('logos').innerHTML=logo(st.logos.osis,'OSIS')+logo(st.logos.smkn,'SMKN 2');
+  $('crest').innerHTML=st.logos.crest?'<img src="'+st.logos.crest+'">':CREST;
+  const n=NEED[st.fmt]||2;$('dL').innerHTML=dias(n,st.sl);$('dR').innerHTML=dias(n,st.sr);
+  $('game').textContent='GAME '+st.game;$('cast').textContent='CASTER: '+st.casters;$('ev').textContent=st.event;
+  prev=1;
+}
+function apply(s){st=merge(JSON.parse(JSON.stringify(DEF)),s);render()}
+if(location.protocol.startsWith('http')){new EventSource('/stream').onmessage=e=>apply(JSON.parse(e.data))}
+else{
+if('BroadcastChannel' in window)new BroadcastChannel(KEY).onmessage=e=>apply(e.data);
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue)apply(JSON.parse(e.newValue))});
+let last=localStorage.getItem(KEY);
+setInterval(()=>{const c=localStorage.getItem(KEY);if(c&&c!==last){last=c;apply(JSON.parse(c))}},1000);
+}
+if(location.search.includes('debug'))document.body.classList.add('dbg');
+(document.fonts?document.fonts.ready:Promise.resolve()).then(render);render();
+</script>
+</body>
+</html>
